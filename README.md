@@ -1,31 +1,15 @@
 # SENBANK IAM — Plateforme Centralisée d'Identity & Access Management
 
-Plateforme IAM bancaire complète (Projet Master 2 Cybersécurité) intégrant **OpenLDAP (LDAPS)**, **Keycloak 26 (SSO OIDC / PKCE / RBAC / MFA TOTP)**, **HashiCorp Vault (PAM)**, **Grafana + Loki + Promtail (SIEM)**, deux applications métiers SSO et un **IAM Hub Web** centralisé — durcie de bout en bout (zéro secret en clair, TLS interne, isolation réseau et conteneurs non-root).
+> **Projet 1 — Master 2 Cybersécurité (SWISS UMEF · 2026–2027)** · **Prof. M. KALTAMBA Issiaga**  
+> Conception et déploiement d'une plateforme IAM centralisée pour une banque multi-agences (800 employés) : **OpenLDAP (LDAPS)**, **Keycloak 26 (SSO OIDC / PKCE / RBAC / MFA TOTP)**, **HashiCorp Vault (PAM)**, **Grafana + Loki + Promtail (SIEM)**, deux applications métiers SSO et une **console IAM Hub Web** — durcie de bout en bout (**0 secret en clair**, **0 CVE `pip-audit`**, **8/8 tests PASS**).
 
 ---
 
-## Architecture
+## Architecture technique
 
-```mermaid
-flowchart LR
-    User["Navigateur / Jury"] -->|HTTPS / SSO OIDC + PKCE + MFA| KC["Keycloak 26 :8443"]
-    User -->|HTTP/S| Hub["IAM Hub Web :8000"]
-    User -->|HTTP/S| App1["Portail Agence :8001"]
-    User -->|HTTP/S + MFA| App2["Console Validation :8002"]
+![Architecture de sécurité — Plateforme IAM Centralisée SENBANK](./docs/architecture-senbank-iam.png)
 
-    Hub -->|LDAPS :636| LDAP["OpenLDAP :636"]
-    Hub -->|HTTPS :8443| KC
-    Hub -->|HTTPS :8200| Vault["HashiCorp Vault PAM :8200"]
-    KC -->|LDAPS :636| LDAP
-    KC -->|TLS verify-full| PG["PostgreSQL 16"]
-
-    App1 -.->|logs| Promtail["Promtail (:ro)"]
-    App2 -.->|logs| Promtail
-    Hub -.->|logs| Promtail
-    Vault -.->|audit| Promtail
-    Promtail -->|tenant senbank-iam| Loki["Loki (interne)"]
-    Grafana["Grafana :3000"] --> Loki
-```
+*(Source vectorielle éditable : [docs/architecture-senbank-iam.svg](./docs/architecture-senbank-iam.svg))*
 
 ### Services & ports locaux (`127.0.0.1` uniquement)
 
@@ -42,35 +26,39 @@ flowchart LR
 
 ---
 
-## Mesures de durcissement appliquées
+## Matrice des rôles, permissions & séparation des tâches (SoD)
 
-- **Zéro secret en clair dans le dépôt** : `.env`, `secrets/`, `certs/`, `vault/data/`, `logs/` et `reports/` ignorés par Git ; `ldap/bootstrap.ldif` verrouillé en `{SSHA}` aléatoire ; secrets montés en lecture seule (`:ro,z`).
-- **Chiffrement de bout en bout** : PKI locale conforme RFC 5280 (`VERIFY_X509_STRICT`), LDAPS `636`, PostgreSQL `sslmode=verify-full`, Keycloak & Vault HTTPS.
-- **Auth & autorisation strictes** : OIDC avec `state` + `nonce` + PKCE `S256` (cookie signé HMAC `HttpOnly`/`SameSite=Lax`/`Secure`), vérification `aud`/`iss`/`azp` + révocation active (`userinfo`), séparation des tâches (**SoD**) évaluée avant les rôles autorisés, échappement anti-XSS & anti-CSRF.
-- **Durcissement conteneurs** : `USER 10001:10001`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, 3 réseaux Docker segmentés (`iam_frontend`, `iam_core`, `iam_monitoring`), dépendances Python épinglées.
+| Rôle RBAC (Groupe LDAP) | Comptes types | Portail Agence (`:8001`) | Console Validation (`:8002`) | IAM Hub Web (`:8000`) | Coffre Vault PAM (`pam/`) | MFA TOTP |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`employe_agence`** (`employes_agence`) | `awa.ndiaye`, `fatou.diop` | ✅ Autorisé | ❌ Bloqué (SoD) | ❌ Bloqué | ❌ Bloqué | Optionnel |
+| **`responsable_agence`** (`responsables_agence`) | `ibrahima.sow` | ✅ Autorisé | ✅ Autorisé | ❌ Bloqué | ❌ Bloqué | **Obligatoire** |
+| **`admin_iam`** (`admins_iam`) | `adm.oury` | ❌ **Interdit (SoD)** | ❌ **Interdit (SoD)** | ✅ Admin complet (JML, PAM, Tests) | ✅ Lecture & Rotation (`pam-admin-policy`) | **Obligatoire** |
+| **`auditeur`** (`auditeurs`) | `aud.ndeye` | ❌ Bloqué | ❌ Bloqué | ✅ **Lecture seule** (Audit, SIEM) | 🔍 Métadonnées uniquement (`pam-auditor-policy`) | **Obligatoire** |
+
+- **Règles SoD appliquées en priorité (Refus > Autorisation)** : tout cumul `admin_iam` + rôle métier (`employe_agence` / `responsable_agence`), `admin_iam` + `auditeur`, ou `employe_agence` + `responsable_agence` est bloqué côté applicatif (`HTTP 403`) et remonté en anomalie **CRITIQUE** par `scripts/audit_iam.py`.
 
 ---
 
-## Scénarios & contrôles vérifiés
+## Couverture des livrables & contrôles vérifiés
 
-| Domaine | Implémentation & preuve |
+> Détail complet des preuves d'audit, des 6 anomalies détectées (`moussa.ba` orphelin + SoD + MFA) et des **8/8 tests PASS** : **[docs/RAPPORT_TESTS_AUDIT.md](./docs/RAPPORT_TESTS_AUDIT.md)**.
+
+| Livrable du projet | Emplacement dans le dépôt |
 | :--- | :--- |
-| **Annuaire centralisé** | OpenLDAP multi-agences (`dc=banque,dc=sn`) en **LDAPS 636** avec mots de passe `{SSHA}` |
-| **SSO & Fédération** | Keycloak 26 (`start` HTTPS) fédéré LDAPS + 3 clients OIDC (**PKCE `S256`**, `ROPC=off`, `aud`/`iss`/`azp`) |
-| **RBAC & SoD** | Séparation des tâches évaluée en priorité (`admin_iam` interdit sur apps métiers ; `employe_agence` bloqué sur Validation) |
-| **MFA TOTP** | Enrôlement dynamique sur tous les comptes privilégiés + vérification MFA sur `console-validation` & actions `admin_iam` |
-| **Cycle de vie JML** | `provision.py` (allowlist + `{SSHA}` + `UPDATE_PASSWORD`), mutation RBAC sans cumul, `deprovision.py` anti-TOCTOU |
-| **Coffre-fort PAM** | HashiCorp Vault (`file` + TLS, non-root), moteur `pam/` KV v2, politiques moindre privilège, rotation & audit |
-| **SIEM & Audit** | Loki (`auth_enabled: true`, rétention 90j) + Promtail (`:ro`) + Grafana + `audit_iam.py` (orphelins, SoD, locaux, MFA) |
-| **Conformité & CI** | `scripts/test_security.py` (**8/8 PASS**) + GitHub Actions (syntaxe, hygiène secrets/LDIF, `pip-audit` **0 CVE**) |
+| **1. Architecture technique** | [docs/architecture-senbank-iam.png](./docs/architecture-senbank-iam.png) · [compose.yml](./compose.yml) · [compose.prod.yml](./compose.prod.yml) |
+| **2. Plateforme IAM fonctionnelle** | 11 services Docker durcis (`apps/iam-hub/`, `apps/bank-app/`, OpenLDAP, Keycloak, Vault, Loki/Grafana) |
+| **3. Scripts de provisionnement & déprovisionnement** | [scripts/provision.py](./scripts/provision.py) · [scripts/deprovision.py](./scripts/deprovision.py) · [scripts/setup_platform.py](./scripts/setup_platform.py) |
+| **4. Matrice des rôles et permissions** | Tableau RBAC & SoD ci-dessus + contrôle temps réel dans `apps/bank-app/main.py` & `apps/iam-hub/main.py` |
+| **5. Rapport de tests et d'audit** | [docs/RAPPORT_TESTS_AUDIT.md](./docs/RAPPORT_TESTS_AUDIT.md) · [scripts/audit_iam.py](./scripts/audit_iam.py) · [scripts/test_security.py](./scripts/test_security.py) |
+| **6. Déploiement VPS distant (HTTPS)** | [DEPLOY_VPS.md](./DEPLOY_VPS.md) · [compose.prod.yml](./compose.prod.yml) · [deploy/Caddyfile](./deploy/Caddyfile) |
 
 ---
 
 ## Démarrage rapide (local) & déploiement VPS
 
-> Pour un **déploiement distant 24/7 en HTTPS Let's Encrypt** sur VPS Ubuntu (Azure for Students, DigitalOcean, Hetzner), voir le guide dédié **[DEPLOY_VPS.md](./DEPLOY_VPS.md)** (`compose.prod.yml` + `deploy/Caddyfile`).
+> Pour un **déploiement distant 24/7 en HTTPS Let's Encrypt** sur VPS Ubuntu (Azure for Students, DigitalOcean, Hetzner), voir **[DEPLOY_VPS.md](./DEPLOY_VPS.md)**.
 
-### 1. Générer la PKI locale et les secrets aléatoires
+### 1. Générer la PKI locale (RFC 5280) et les secrets aléatoires
 ```bash
 git clone https://github.com/reymouhid95/senbank-iam.git
 cd senbank-iam
@@ -78,7 +66,7 @@ chmod +x scripts/*.sh
 ./scripts/init_local_pki.sh
 cp .env.example .env
 ```
-*(Pour un test local navigateur sur `http://localhost:8000-8002`, définir `APP_ENV=development` et `http://localhost:8000|8001|8002` dans `.env`.)*
+*(Pour un test local navigateur sur `http://localhost:8000-8002`, définir `APP_ENV=development` et les URLs `http://localhost:8000|8001|8002` dans `.env`.)*
 
 ### 2. Démarrer la stack et initialiser Vault
 ```bash
@@ -113,12 +101,12 @@ python3 scripts/set_ldap_password.py ibrahima.sow
 ### 4. Tester les scénarios IAM (Web & CLI)
 1. Accepter la CA locale une fois sur `https://localhost:8443` *(ou importer `certs/ca/ca.crt`)*.
 2. Ouvrir **`http://localhost:8000`** et se connecter en SSO avec `adm.oury` *(enrôlement MFA TOTP → accès complet)* ou `aud.ndeye` *(lecture seule)*.
-3. Tester les scénarios automatisés en CLI :
+3. Exécuter les scénarios automatisés en CLI :
    ```bash
    python3 scripts/provision.py      # Joiner (allowlist + {SSHA} aléatoire + UPDATE_PASSWORD)
    python3 scripts/deprovision.py    # Leaver (désactivation Keycloak -> révocation sessions -> verrouillage LDAP)
    python3 scripts/audit_iam.py      # Audit orphelins, conflits SoD, comptes locaux, MFA + anti-CSV-injection
-   python3 scripts/test_security.py  # Suite de tests de sécurité reproductibles
+   python3 scripts/test_security.py  # Suite de tests de sécurité reproductibles (8/8 PASS)
    ```
 
 ---
@@ -128,14 +116,15 @@ python3 scripts/set_ldap_password.py ibrahima.sow
 ```text
 ├── apps/
 │   ├── bank-app/          # Portail Agence (:8001) & Console Validation (:8002) — FastAPI OIDC/PKCE/SoD
-│   └── iam-hub/           # Console web IAM centralisée (:8000) — FastAPI + Tailwind UI
+│   └── iam-hub/           # Console web IAM centralisée (:8000) — FastAPI + UI moderne
 ├── data/                  # Référentiel RH et flux Joiner/Leaver (CSV sans mot de passe)
 ├── deploy/Caddyfile       # Reverse proxy HTTPS Let's Encrypt (déploiement VPS)
+├── docs/                  # Schéma d'architecture (PNG/SVG) & Rapport d'audit et de tests
 ├── ldap/bootstrap.ldif    # Arborescence OpenLDAP initiale (mots de passe {SSHA} uniques)
 ├── monitoring/            # Configurations Loki (multi-tenant + rétention 90j), Promtail & Grafana
 ├── scripts/               # PKI/secrets, setup Keycloak/Vault, Joiner/Leaver/Audit/Tests, reset LDAP
 ├── vault/config/vault.hcl # Configuration HashiCorp Vault (TLS + stockage file persistant)
-├── .github/workflows/     # CI sécurité (syntaxe Python, hygiène secrets/LDIF, pip-audit)
+├── .github/workflows/     # CI sécurité (syntaxe Python, hygiène secrets/LDIF, pip-audit 0 CVE)
 ├── compose.yml            # Orchestration Docker Compose durcie (11 services, 3 réseaux)
 ├── compose.prod.yml       # Overlay production HTTPS (Caddy + xforwarded + APP_ENV=production)
 ├── DEPLOY_VPS.md          # Guide de déploiement VPS en 5 étapes

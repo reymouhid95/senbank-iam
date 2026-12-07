@@ -1,0 +1,300 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Pure crisp white canvas for Word / PDF reports -->
+  <rect width="1600" height="1040" fill="#FFFFFF"/>
+
+  <!-- ================= HEADER ================= -->
+  <g>
+    <rect x="40" y="28" width="44" height="44" rx="11" fill="#2563EB"/>
+    <path d="M62 39 L74 44.5 V53.5 C74 60.5 69 65.5 62 68 C55 65.5 50 60.5 50 53.5 V44.5 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M57.5 53 L60.8 56.2 L67 49.8" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="100" y="49" font-size="22" font-weight="700" fill="#0F172A">Architecture de Sécurité — Plateforme IAM Centralisée SENBANK</text>
+    <text x="100" y="71" font-size="12.5" fill="#64748B">Isolation multi-réseaux Docker · PKI locale RFC 5280 · Keycloak 26 OIDC/PKCE/MFA · OpenLDAP LDAPS · Vault PAM · SIEM Loki/Grafana</text>
+
+    <rect x="1296" y="34" width="264" height="32" rx="16" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="1428" y="54" font-size="11.5" font-weight="600" fill="#1D4ED8" text-anchor="middle">Master 2 Cybersécurité · Stack Durcie</text>
+    <line x1="40" y1="92" x2="1560" y2="92" stroke="#E2E8F0" stroke-width="1.2"/>
+  </g>
+
+  <!-- ================= ZONE 1: UTILISATEURS & ACCES EXTERNE ================= -->
+  <g>
+    <rect x="40" y="112" width="240" height="812" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="6,4"/>
+    <rect x="56" y="124" width="146" height="24" rx="12" fill="#E2E8F0"/>
+    <text x="129" y="140" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">ACCÈS &amp; OPÉRATEURS</text>
+
+    <!-- Persona 1: Admin IAM -->
+    <rect x="56" y="168" width="208" height="96" rx="12" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+    <rect x="56" y="168" width="6" height="96" rx="3" fill="#2563EB"/>
+    <text x="74" y="192" font-size="13" font-weight="700" fill="#0F172A">Administrateur IAM</text>
+    <text x="74" y="211" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#1D4ED8">adm.oury (admin_iam)</text>
+    <text x="74" y="231" font-size="10.5" fill="#475569">• Hub IAM + Vault PAM</text>
+    <text x="74" y="248" font-size="10.5" fill="#475569">• MFA TOTP obligatoire</text>
+
+    <!-- Persona 2: Auditeur -->
+    <rect x="56" y="282" width="208" height="90" rx="12" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+    <rect x="56" y="282" width="6" height="90" rx="3" fill="#059669"/>
+    <text x="74" y="306" font-size="13" font-weight="700" fill="#0F172A">Auditeur Sécurité</text>
+    <text x="74" y="325" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#047857">aud.ndeye (auditeur)</text>
+    <text x="74" y="345" font-size="10.5" fill="#475569">• Lecture seule Hub &amp; SIEM</text>
+    <text x="74" y="361" font-size="10.5" fill="#475569">• Métadonnées PAM uniquement</text>
+
+    <!-- Persona 3: Employe / Responsable -->
+    <rect x="56" y="390" width="208" height="106" rx="12" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+    <rect x="56" y="390" width="6" height="106" rx="3" fill="#7C3AED"/>
+    <text x="74" y="414" font-size="13" font-weight="700" fill="#0F172A">Utilisateurs Agences</text>
+    <text x="74" y="433" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#6D28D9">awa.ndiaye · ibrahima.sow</text>
+    <text x="74" y="453" font-size="10.5" fill="#475569">• SSO OIDC + PKCE S256</text>
+    <text x="74" y="470" font-size="10.5" fill="#475569">• RBAC &amp; SoD stricts</text>
+    <text x="74" y="486" font-size="10.5" fill="#475569">• MFA requis sur Validation</text>
+
+    <!-- Caddy Production Edge -->
+    <rect x="56" y="534" width="208" height="128" rx="12" fill="#EFF6FF" stroke="#93C5FD" filter="url(#shadow)"/>
+    <text x="72" y="558" font-size="12.5" font-weight="700" fill="#1E3A8A">Reverse Proxy Caddy</text>
+    <text x="72" y="576" font-size="9.5" font-weight="600" fill="#2563EB">Overlay VPS · compose.prod.yml</text>
+    <text x="72" y="596" font-size="10.5" fill="#334155">• Ports 80/443 seuls ouverts</text>
+    <text x="72" y="613" font-size="10.5" fill="#334155">• HTTPS Let's Encrypt auto</text>
+    <text x="72" y="630" font-size="10.5" fill="#334155">• En-têtes HSTS / CSP / XFO</text>
+    <text x="72" y="647" font-size="10.5" fill="#334155">• TLS vérifié vers Keycloak</text>
+
+    <!-- Automation & CI -->
+    <rect x="56" y="694" width="208" height="210" rx="12" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+    <text x="72" y="718" font-size="12.5" font-weight="700" fill="#0F172A">Scripts IAM &amp; CI/CD</text>
+    <text x="72" y="740" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#334155">init_local_pki.sh</text>
+    <text x="72" y="756" font-size="10" fill="#64748B">CA RFC 5280 + secrets 600/700</text>
+    <text x="72" y="778" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#334155">provision / deprovision</text>
+    <text x="72" y="794" font-size="10" fill="#64748B">JML, {SSHA}, anti-TOCTOU</text>
+    <text x="72" y="816" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#334155">audit_iam / test_security</text>
+    <text x="72" y="832" font-size="10" fill="#64748B">Orphelins, SoD, 8/8 tests PASS</text>
+    <rect x="72" y="852" width="176" height="36" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="160" y="868" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">GitHub Actions Security CI</text>
+    <text x="160" y="881" font-size="9.5" fill="#047857" text-anchor="middle">pip-audit: 0 CVE · 0 secret</text>
+  </g>
+
+  <!-- ================= ZONE 2: RESEAU iam_frontend ================= -->
+  <g>
+    <rect x="330" y="112" width="400" height="538" rx="16" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+    <rect x="348" y="124" width="215" height="24" rx="12" fill="#2563EB"/>
+    <text x="455" y="140" font-size="10.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">RÉSEAU : iam_frontend</text>
+
+    <!-- App 1: IAM Hub Web -->
+    <rect x="352" y="168" width="356" height="140" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.4" filter="url(#shadow)"/>
+    <rect x="352" y="168" width="7" height="140" rx="3.5" fill="#2563EB"/>
+    <text x="372" y="194" font-size="14.5" font-weight="700" fill="#0F172A">IAM Hub Web (Console)</text>
+    <rect x="628" y="178" width="66" height="22" rx="11" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="661" y="193" font-size="10.5" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#1D4ED8" text-anchor="middle">:8000</text>
+    <text x="372" y="216" font-size="11" fill="#475569">FastAPI + Interface Web · OIDC + PKCE S256</text>
+    <text x="372" y="236" font-size="10.5" fill="#334155">• RBAC strict : admin_iam (+MFA) / auditeur (RO)</text>
+    <text x="372" y="254" font-size="10.5" fill="#334155">• JML (Joiner/Mover/Leaver), Audit SoD, Vault PAM</text>
+    <text x="372" y="272" font-size="10.5" fill="#334155">• Anti-XSS, anti-CSRF (Origin + X-Requested-With)</text>
+    <text x="372" y="292" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">USER 10001 · read_only · cap_drop ALL · 127.0.0.1</text>
+
+    <!-- App 2: Portail Agence -->
+    <rect x="352" y="330" width="356" height="136" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.4" filter="url(#shadow)"/>
+    <rect x="352" y="330" width="7" height="136" rx="3.5" fill="#0EA5E9"/>
+    <text x="372" y="356" font-size="14.5" font-weight="700" fill="#0F172A">Portail Agence (App Métier 1)</text>
+    <rect x="628" y="340" width="66" height="22" rx="11" fill="#F0F9FF" stroke="#BAE6FD"/>
+    <text x="661" y="355" font-size="10.5" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#0369A1" text-anchor="middle">:8001</text>
+    <text x="372" y="378" font-size="11" fill="#475569">FastAPI · SSO Keycloak OIDC + PKCE S256 + Nonce</text>
+    <text x="372" y="398" font-size="10.5" fill="#334155">• Rôles autorisés : employe_agence, responsable_agence</text>
+    <text x="372" y="416" font-size="10.5" fill="#BE123C">• SoD prioritaire : rôle admin_iam bloqué (403)</text>
+    <text x="372" y="434" font-size="10.5" fill="#334155">• Validation RS256 (aud, iss, azp) + révocation userinfo</text>
+    <text x="372" y="452" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">USER 10001 · read_only · cap_drop ALL · 127.0.0.1</text>
+
+    <!-- App 3: Console Validation -->
+    <rect x="352" y="488" width="356" height="140" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.4" filter="url(#shadow)"/>
+    <rect x="352" y="488" width="7" height="140" rx="3.5" fill="#059669"/>
+    <text x="372" y="514" font-size="14.5" font-weight="700" fill="#0F172A">Console Validation Virements</text>
+    <rect x="628" y="498" width="66" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="661" y="513" font-size="10.5" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#047857" text-anchor="middle">:8002</text>
+    <text x="372" y="536" font-size="11" fill="#475569">FastAPI · App Métier 2 Sensible (Virements)</text>
+    <text x="372" y="556" font-size="10.5" fill="#334155">• Rôle requis : responsable_agence uniquement</text>
+    <text x="372" y="574" font-size="10.5" fill="#BE123C">• SoD : employe_agence &amp; admin_iam bloqués (403)</text>
+    <text x="372" y="592" font-size="10.5" font-weight="600" fill="#047857">• MFA TOTP strictement exigé (REQUIRE_MFA=true)</text>
+    <text x="372" y="612" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">USER 10001 · read_only · cap_drop ALL · 127.0.0.1</text>
+  </g>
+
+  <!-- ================= ZONE 3: RESEAU iam_core ================= -->
+  <g>
+    <rect x="780" y="112" width="780" height="538" rx="16" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.6"/>
+    <rect x="798" y="124" width="320" height="24" rx="12" fill="#059669"/>
+    <text x="958" y="140" font-size="10.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">RÉSEAU : iam_core (Services critiques internes)</text>
+
+    <!-- Core 1: Keycloak 26 -->
+    <rect x="802" y="168" width="350" height="196" rx="14" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="802" y="168" width="7" height="196" rx="3.5" fill="#D97706"/>
+    <text x="822" y="195" font-size="15" font-weight="700" fill="#0F172A">Keycloak 26.0.7 (IdP)</text>
+    <rect x="1062" y="179" width="76" height="22" rx="11" fill="#FEF3C7" stroke="#FDE68A"/>
+    <text x="1100" y="194" font-size="10.5" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#B45309" text-anchor="middle">:8443 TLS</text>
+    <text x="822" y="218" font-size="11" fill="#475569">Mode production (start) · KC_HOSTNAME_STRICT=true</text>
+    <text x="822" y="240" font-size="10.5" fill="#334155">• Realm senbank · Politique MDP (12+ car.)</text>
+    <text x="822" y="258" font-size="10.5" fill="#334155">• Anti-Brute-Force actif (seuil 5 échecs)</text>
+    <text x="822" y="276" font-size="10.5" fill="#334155">• 3 clients OIDC durcis (PKCE S256, ROPC=off)</text>
+    <text x="822" y="294" font-size="10.5" fill="#334155">• MFA TOTP dynamique sur rôles privilégiés</text>
+    <text x="822" y="312" font-size="10.5" fill="#334155">• Pont réseau : iam_frontend ↔ iam_core</text>
+    <text x="822" y="346" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">cap_drop ALL · Secrets /run/secrets/* (:ro,z)</text>
+
+    <!-- Core 2: OpenLDAP + phpLDAPadmin -->
+    <rect x="1200" y="168" width="338" height="196" rx="14" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="1200" y="168" width="7" height="196" rx="3.5" fill="#059669"/>
+    <text x="1220" y="195" font-size="15" font-weight="700" fill="#0F172A">OpenLDAP (Annuaire)</text>
+    <rect x="1446" y="179" width="78" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="1485" y="194" font-size="10.5" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#047857" text-anchor="middle">:636 LDAPS</text>
+    <text x="1220" y="218" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569">dc=banque,dc=sn (TLS RFC 5280)</text>
+    <text x="1220" y="240" font-size="10.5" fill="#334155">• OUs : Dakar-Plateau, Almadies, Thiès, Admins</text>
+    <text x="1220" y="258" font-size="10.5" fill="#334155">• Groupes RBAC : employes, responsables, admins</text>
+    <text x="1220" y="276" font-size="10.5" fill="#334155">• Mots de passe hachés {SSHA} uniques (zéro clair)</text>
+    <text x="1220" y="294" font-size="10.5" fill="#334155">• Secret admin monté via env.yaml (:ro,z)</text>
+    <rect x="1220" y="314" width="302" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="1232" y="335" font-size="10.5" font-weight="600" fill="#334155">phpLDAPadmin</text>
+    <text x="1334" y="335" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#047857">HTTPS 127.0.0.1:8444 → LDAPS</text>
+
+    <!-- Core 3: PostgreSQL 16 -->
+    <rect x="802" y="428" width="350" height="200" rx="14" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="802" y="428" width="7" height="200" rx="3.5" fill="#0284C7"/>
+    <text x="822" y="455" font-size="15" font-weight="700" fill="#0F172A">PostgreSQL 16.6</text>
+    <rect x="1044" y="439" width="94" height="22" rx="11" fill="#F0F9FF" stroke="#BAE6FD"/>
+    <text x="1091" y="454" font-size="10" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#0369A1" text-anchor="middle">:5432 Interne</text>
+    <text x="822" y="478" font-size="11" fill="#475569">Persistance Keycloak · Non exposé sur l'hôte</text>
+    <text x="822" y="502" font-size="10.5" fill="#334155">• TLS actif (ssl=on) + vérification CA verify-full</text>
+    <text x="822" y="520" font-size="10.5" fill="#334155">• Clé privée isolée 0600 (pg-ssl-entrypoint.sh)</text>
+    <text x="822" y="538" font-size="10.5" fill="#334155">• Mot de passe via POSTGRES_PASSWORD_FILE</text>
+    <text x="822" y="556" font-size="10.5" fill="#334155">• Healthcheck pg_isready + volume pg_data</text>
+    <text x="822" y="610" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">cap_drop ALL (+caps min) · no-new-privileges</text>
+
+    <!-- Core 4: HashiCorp Vault PAM -->
+    <rect x="1200" y="428" width="338" height="200" rx="14" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="1200" y="428" width="7" height="200" rx="3.5" fill="#7C3AED"/>
+    <text x="1220" y="455" font-size="15" font-weight="700" fill="#0F172A">HashiCorp Vault 1.18</text>
+    <rect x="1446" y="439" width="78" height="22" rx="11" fill="#F5F3FF" stroke="#DDD6FE"/>
+    <text x="1485" y="454" font-size="10.5" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#6D28D9" text-anchor="middle">:8200 TLS</text>
+    <text x="1220" y="478" font-size="11" fill="#475569">Coffre-fort PAM persistant (storage "file")</text>
+    <text x="1220" y="502" font-size="10.5" fill="#334155">• Moteur KV v2 pam/ (core-banking-db, swift)</text>
+    <text x="1220" y="520" font-size="10.5" fill="#334155">• Politiques ACL (pam-admin vs pam-auditor)</text>
+    <text x="1220" y="538" font-size="10.5" fill="#334155">• Scellement Shamir + rotation versionnée</text>
+    <text x="1220" y="556" font-size="10.5" fill="#334155">• Journal d'audit Vault → /var/log/iam</text>
+    <text x="1220" y="610" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">USER 100:1000 · cap_drop ALL · TLS 1.2+</text>
+  </g>
+
+  <!-- ================= ZONE 4: RESEAU iam_monitoring ================= -->
+  <g>
+    <rect x="330" y="692" width="1230" height="232" rx="16" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
+    <rect x="348" y="704" width="276" height="24" rx="12" fill="#D97706"/>
+    <text x="486" y="720" font-size="10.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">RÉSEAU : iam_monitoring (SIEM)</text>
+
+    <!-- Mon 1: Log Volumes -->
+    <rect x="352" y="746" width="340" height="156" rx="14" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.4" filter="url(#shadow)"/>
+    <text x="372" y="772" font-size="14" font-weight="700" fill="#0F172A">Journaux JSON Isolés (./logs)</text>
+    <text x="372" y="794" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#92400E">• logs/iam-hub/iam-hub.log</text>
+    <text x="372" y="813" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#92400E">• logs/portail-agence/apps.log</text>
+    <text x="372" y="832" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#92400E">• logs/console-validation/apps.log</text>
+    <text x="372" y="851" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#92400E">• logs/vault/vault-audit.log</text>
+    <text x="372" y="874" font-size="10" fill="#64748B">Sous-dossiers dédiés par service + iam-events.log</text>
+
+    <!-- Mon 2: Promtail -->
+    <rect x="752" y="746" width="330" height="156" rx="14" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.4" filter="url(#shadow)"/>
+    <text x="772" y="772" font-size="14" font-weight="700" fill="#0F172A">Promtail 3.1.2 (Collecteur)</text>
+    <text x="772" y="796" font-size="10.5" fill="#334155">• Montage ./logs en lecture seule (:ro,z)</text>
+    <text x="772" y="816" font-size="10.5" fill="#334155">• Scraping récursif /var/log/iam/**/*.log</text>
+    <text x="772" y="836" font-size="10.5" fill="#334155">• Push HTTP interne avec tenant_id: senbank-iam</text>
+    <text x="772" y="860" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">read_only · cap_drop ALL · no-new-privileges</text>
+    <text x="772" y="882" font-size="10" fill="#047857" font-weight="600">Zéro port exposé sur l'hôte</text>
+
+    <!-- Mon 3: Loki + Grafana -->
+    <rect x="1142" y="746" width="396" height="156" rx="14" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.4" filter="url(#shadow)"/>
+    <text x="1162" y="772" font-size="14" font-weight="700" fill="#0F172A">Loki 3.1.2 + Grafana 11.2.4</text>
+    <rect x="1420" y="756" width="102" height="22" rx="11" fill="#FEF3C7" stroke="#FDE68A"/>
+    <text x="1471" y="771" font-size="10" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="#B45309" text-anchor="middle">Grafana :3000</text>
+    <text x="1162" y="796" font-size="10.5" fill="#334155">• Loki interne uniquement (port 3100 non publié)</text>
+    <text x="1162" y="816" font-size="10.5" fill="#334155">• auth_enabled: true · X-Scope-OrgID: senbank-iam</text>
+    <text x="1162" y="836" font-size="10.5" fill="#334155">• Rétention réglementaire : 90 jours (2160h)</text>
+    <text x="1162" y="856" font-size="10.5" fill="#334155">• Grafana : anonymous=false · mot de passe __FILE</text>
+    <text x="1162" y="882" font-size="10" font-family="DejaVu Sans Mono, monospace" fill="#64748B">127.0.0.1:3000 · cap_drop ALL · job="senbank-iam"</text>
+  </g>
+
+  <!-- ================= ARROWS & PROTOCOL LABELS ================= -->
+  <g fill="none" stroke-width="2">
+    <!-- Users -> iam_frontend apps (HTTPS / OIDC) -->
+    <path d="M 264 216 L 348 216" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+    <path d="M 264 328 L 304 328 L 304 248 L 348 248" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+    <path d="M 264 430 L 348 400" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+    <path d="M 264 460 L 304 460 L 304 554 L 348 554" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+
+    <!-- iam_frontend apps -> Keycloak (OIDC / JWKS / userinfo) -->
+    <path d="M 708 238 L 798 238" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+    <path d="M 708 398 L 756 398 L 756 266 L 798 266" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+    <path d="M 708 558 L 768 558 L 768 294 L 798 294" stroke="#2563EB" marker-end="url(#arr-blue)"/>
+
+    <!-- Keycloak -> OpenLDAP (LDAPS 636) -->
+    <path d="M 1152 248 L 1196 248" stroke="#059669" marker-end="url(#arr-green)"/>
+    <!-- Keycloak -> PostgreSQL (TLS verify-full) -->
+    <path d="M 977 364 L 977 424" stroke="#059669" marker-end="url(#arr-green)"/>
+
+    <!-- IAM Hub -> Vault PAM & OpenLDAP (routed cleanly via core bus at y=406) -->
+    <path d="M 708 205 L 744 205 L 744 406 L 1369 406 L 1369 424" stroke="#7C3AED" stroke-dasharray="5,3" marker-end="url(#arr-violet)"/>
+    <path d="M 1369 406 L 1369 368" stroke="#059669" stroke-dasharray="5,3" marker-end="url(#arr-green)"/>
+
+    <!-- Apps & Vault -> Logs -> Promtail -> Loki/Grafana (routed right of SIEM pill, x=646 & x=672) -->
+    <path d="M 646 628 L 646 742" stroke="#D97706" stroke-dasharray="5,3" marker-end="url(#arr-amber)"/>
+    <path d="M 1369 628 L 1369 672 L 672 672 L 672 742" stroke="#D97706" stroke-dasharray="5,3" marker-end="url(#arr-amber)"/>
+    <path d="M 692 824 L 748 824" stroke="#D97706" marker-end="url(#arr-amber)"/>
+    <path d="M 1082 824 L 1138 824" stroke="#D97706" marker-end="url(#arr-amber)"/>
+  </g>
+
+  <!-- Inline Protocol Pill Labels (placed cleanly on arrow segments) -->
+  <g font-size="9.5" font-weight="700" font-family="DejaVu Sans Mono, monospace">
+    <rect x="720" y="218" width="66" height="16" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+    <text x="753" y="229" fill="#1D4ED8" text-anchor="middle">OIDC TLS</text>
+
+    <rect x="1156" y="226" width="40" height="16" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="1176" y="237" fill="#047857" text-anchor="middle">LDAPS</text>
+
+    <rect x="920" y="373" width="114" height="18" rx="9" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="977" y="385" fill="#047857" text-anchor="middle">TLS verify-full</text>
+
+    <rect x="1205" y="397" width="132" height="18" rx="9" fill="#F5F3FF" stroke="#C4B5FD"/>
+    <text x="1271" y="409" fill="#6D28D9" text-anchor="middle">Hub → PAM / LDAPS</text>
+
+    <rect x="698" y="803" width="44" height="16" rx="8" fill="#FEF3C7" stroke="#FCD34D"/>
+    <text x="720" y="814" fill="#B45309" text-anchor="middle">:ro,z</text>
+
+    <rect x="1086" y="803" width="48" height="16" rx="8" fill="#FEF3C7" stroke="#FCD34D"/>
+    <text x="1110" y="814" fill="#B45309" text-anchor="middle">Tenant</text>
+  </g>
+
+  <!-- ================= FOOTER LEGEND ================= -->
+  <g>
+    <rect x="40" y="948" width="1520" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+
+    <line x1="64" y1="979" x2="100" y2="979" stroke="#2563EB" stroke-width="2.5" marker-end="url(#arr-blue)"/>
+    <text x="110" y="983" font-size="11" fill="#334155">SSO OIDC / PKCE / HTTPS</text>
+
+    <line x1="295" y1="979" x2="331" y2="979" stroke="#059669" stroke-width="2.5" marker-end="url(#arr-green)"/>
+    <text x="341" y="983" font-size="11" fill="#334155">LDAPS :636 / PostgreSQL TLS verify-full</text>
+
+    <line x1="615" y1="979" x2="651" y2="979" stroke="#7C3AED" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#arr-violet)"/>
+    <text x="661" y="983" font-size="11" fill="#334155">API PAM Vault / Gestion Hub</text>
+
+    <line x1="875" y1="979" x2="911" y2="979" stroke="#D97706" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#arr-amber)"/>
+    <text x="921" y="983" font-size="11" fill="#334155">Collecte journaux SIEM (lecture seule)</text>
+
+    <text x="1536" y="983" font-size="11" font-weight="600" fill="#0F172A" text-anchor="end">PKI locale CA privée · 0 secret en clair · 11 services</text>
+  </g>
+</svg>
