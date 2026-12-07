@@ -1,0 +1,36 @@
+# Reverse proxy TLS (Let's Encrypt automatique) pour SENBANK IAM en production
+# Variable requise dans .env : PUBLIC_DOMAIN (ex. 203-0-113-10.sslip.io ou senbank-iam.me)
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
+hub.{$PUBLIC_DOMAIN} {
+	import security_headers
+	reverse_proxy iam-hub:8000
+}
+
+sso.{$PUBLIC_DOMAIN} {
+	import security_headers
+	reverse_proxy https://keycloak:8443 {
+		transport http {
+			tls_trusted_ca_certs /etc/caddy/certs/ca.crt
+		}
+	}
+}
+
+portail.{$PUBLIC_DOMAIN} {
+	import security_headers
+	reverse_proxy portail-agence:8001
+}
+
+validation.{$PUBLIC_DOMAIN} {
+	import security_headers
+	reverse_proxy console-validation:8002
+}

@@ -1,0 +1,60 @@
+# Overlay Docker Compose pour déploiement VPS production (HTTPS Let's Encrypt via Caddy)
+# Usage : docker compose -f compose.yml -f compose.prod.yml up -d --build
+# Variable requise dans .env : PUBLIC_DOMAIN (ex. 203-0-113-10.sslip.io ou senbank-iam.me)
+
+services:
+  caddy:
+    image: caddy:2.8.4-alpine
+    container_name: senbank-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_DOMAIN: "${PUBLIC_DOMAIN:?Définir PUBLIC_DOMAIN dans .env}"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - ./certs/ca/ca.crt:/etc/caddy/certs/ca.crt:ro,z
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - keycloak
+      - iam-hub
+      - portail-agence
+      - console-validation
+    networks:
+      - iam_frontend
+    restart: unless-stopped
+
+  keycloak:
+    environment:
+      KC_HOSTNAME: "https://sso.${PUBLIC_DOMAIN}"
+      KC_HOSTNAME_STRICT: "true"
+      KC_PROXY_HEADERS: "xforwarded"
+
+  iam-hub:
+    environment:
+      APP_ENV: "production"
+      KC_PUBLIC_URL: "https://sso.${PUBLIC_DOMAIN}"
+      REDIRECT_URI: "https://hub.${PUBLIC_DOMAIN}/callback"
+
+  portail-agence:
+    environment:
+      APP_ENV: "production"
+      KC_PUBLIC_URL: "https://sso.${PUBLIC_DOMAIN}"
+      REDIRECT_URI: "https://portail.${PUBLIC_DOMAIN}/callback"
+
+  console-validation:
+    environment:
+      APP_ENV: "production"
+      KC_PUBLIC_URL: "https://sso.${PUBLIC_DOMAIN}"
+      REDIRECT_URI: "https://validation.${PUBLIC_DOMAIN}/callback"
+
+volumes:
+  caddy_data:
+  caddy_config:

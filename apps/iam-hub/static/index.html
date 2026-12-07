@@ -305,7 +305,7 @@
             <div class="space-y-4">
               <h2 class="font-display text-lg font-semibold tracking-tight text-ink">Applications & consoles connectées</h2>
               <div class="bg-white rounded-3xl border border-line/90 divide-y divide-line overflow-hidden">
-                <a href="http://localhost:8001" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-6 py-4 hover:bg-blue-50/40 transition-colors">
+                <a id="link-portail" href="http://localhost:8001" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-6 py-4 hover:bg-blue-50/40 transition-colors">
                   <div class="flex items-center gap-4">
                     <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                       <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21" /></svg>
@@ -321,7 +321,7 @@
                   </div>
                 </a>
 
-                <a href="http://localhost:8002" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-6 py-4 hover:bg-emerald-50/40 transition-colors">
+                <a id="link-validation" href="http://localhost:8002" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-6 py-4 hover:bg-emerald-50/40 transition-colors">
                   <div class="flex items-center gap-4">
                     <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                       <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -1333,6 +1333,18 @@
       }).join('');
     }
 
+    function resolveAppLinks() {
+      const host = window.location.hostname;
+      if (host.startsWith('hub.')) {
+        const domain = host.slice(4);
+        const lp = document.getElementById('link-portail');
+        const lv = document.getElementById('link-validation');
+        if (lp) lp.href = `https://portail.${domain}`;
+        if (lv) lv.href = `https://validation.${domain}`;
+      }
+    }
+
+    resolveAppLinks();
     initAuth();
   </script>
 </body>

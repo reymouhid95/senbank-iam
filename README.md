@@ -51,7 +51,24 @@ flowchart LR
 
 ---
 
-## Démarrage rapide (Linux / Fedora / Ubuntu)
+## Scénarios & contrôles vérifiés
+
+| Domaine | Implémentation & preuve |
+| :--- | :--- |
+| **Annuaire centralisé** | OpenLDAP multi-agences (`dc=banque,dc=sn`) en **LDAPS 636** avec mots de passe `{SSHA}` |
+| **SSO & Fédération** | Keycloak 26 (`start` HTTPS) fédéré LDAPS + 3 clients OIDC (**PKCE `S256`**, `ROPC=off`, `aud`/`iss`/`azp`) |
+| **RBAC & SoD** | Séparation des tâches évaluée en priorité (`admin_iam` interdit sur apps métiers ; `employe_agence` bloqué sur Validation) |
+| **MFA TOTP** | Enrôlement dynamique sur tous les comptes privilégiés + vérification MFA sur `console-validation` & actions `admin_iam` |
+| **Cycle de vie JML** | `provision.py` (allowlist + `{SSHA}` + `UPDATE_PASSWORD`), mutation RBAC sans cumul, `deprovision.py` anti-TOCTOU |
+| **Coffre-fort PAM** | HashiCorp Vault (`file` + TLS, non-root), moteur `pam/` KV v2, politiques moindre privilège, rotation & audit |
+| **SIEM & Audit** | Loki (`auth_enabled: true`, rétention 90j) + Promtail (`:ro`) + Grafana + `audit_iam.py` (orphelins, SoD, locaux, MFA) |
+| **Conformité & CI** | `scripts/test_security.py` (**8/8 PASS**) + GitHub Actions (syntaxe, hygiène secrets/LDIF, `pip-audit` **0 CVE**) |
+
+---
+
+## Démarrage rapide (local) & déploiement VPS
+
+> Pour un **déploiement distant 24/7 en HTTPS Let's Encrypt** sur VPS Ubuntu (Azure for Students, DigitalOcean, Hetzner), voir le guide dédié **[DEPLOY_VPS.md](./DEPLOY_VPS.md)** (`compose.prod.yml` + `deploy/Caddyfile`).
 
 ### 1. Générer la PKI locale et les secrets aléatoires
 ```bash
@@ -113,11 +130,14 @@ python3 scripts/set_ldap_password.py ibrahima.sow
 │   ├── bank-app/          # Portail Agence (:8001) & Console Validation (:8002) — FastAPI OIDC/PKCE/SoD
 │   └── iam-hub/           # Console web IAM centralisée (:8000) — FastAPI + Tailwind UI
 ├── data/                  # Référentiel RH et flux Joiner/Leaver (CSV sans mot de passe)
+├── deploy/Caddyfile       # Reverse proxy HTTPS Let's Encrypt (déploiement VPS)
 ├── ldap/bootstrap.ldif    # Arborescence OpenLDAP initiale (mots de passe {SSHA} uniques)
 ├── monitoring/            # Configurations Loki (multi-tenant + rétention 90j), Promtail & Grafana
 ├── scripts/               # PKI/secrets, setup Keycloak/Vault, Joiner/Leaver/Audit/Tests, reset LDAP
 ├── vault/config/vault.hcl # Configuration HashiCorp Vault (TLS + stockage file persistant)
 ├── .github/workflows/     # CI sécurité (syntaxe Python, hygiène secrets/LDIF, pip-audit)
 ├── compose.yml            # Orchestration Docker Compose durcie (11 services, 3 réseaux)
+├── compose.prod.yml       # Overlay production HTTPS (Caddy + xforwarded + APP_ENV=production)
+├── DEPLOY_VPS.md          # Guide de déploiement VPS en 5 étapes
 └── .env.example           # Modèle de variables d'environnement sans secret
 ```
