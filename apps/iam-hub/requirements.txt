@@ -1,7 +1,7 @@
-fastapi==0.115.6
-uvicorn==0.32.1
-requests==2.32.3
+fastapi==0.165.2
+uvicorn==0.55.0
+requests==2.34.2
 ldap3==2.9.1
-PyJWT[crypto]==2.10.1
-cryptography==44.0.0
-pydantic==2.10.3
+PyJWT[crypto]==2.15.1
+cryptography==51.0.1
+pydantic==2.14.4
