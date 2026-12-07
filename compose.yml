@@ -1,0 +1,364 @@
+# Plateforme IAM Centralisée — SENBANK (Docker Compose durci, compatible Fedora 45 / SELinux)
+# Pré-requis avant premier démarrage : ./scripts/init_local_pki.sh
+# Note supply-chain : verrouiller chaque image par digest @sha256 avant déploiement production.
+
+services:
+  openldap:
+    image: osixia/openldap:1.5.0
+    container_name: senbank-openldap
+    command: --copy-service
+    environment:
+      LDAP_ORGANISATION: "SENBANK"
+      LDAP_DOMAIN: "banque.sn"
+      LDAP_TLS: "true"
+      LDAP_TLS_CRT_FILENAME: "ldap.crt"
+      LDAP_TLS_KEY_FILENAME: "ldap.key"
+      LDAP_TLS_CA_CRT_FILENAME: "ca.crt"
+      LDAP_TLS_VERIFY_CLIENT: "try"
+    ports:
+      - "127.0.0.1:636:636"
+    volumes:
+      - ldap_data:/var/lib/ldap
+      - ldap_config:/etc/ldap/slapd.d
+      - ./ldap/bootstrap.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-bootstrap.ldif:ro,Z
+      - ./certs/ldap:/container/service/slapd/assets/certs:ro,z
+      - ./secrets/openldap-env.yaml:/container/environment/01-custom/env.yaml:ro,z
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - iam_core
+    restart: unless-stopped
+
+  phpldapadmin:
+    image: osixia/phpldapadmin:0.9.0
+    container_name: senbank-phpldapadmin
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: "ldaps://openldap:636"
+      PHPLDAPADMIN_HTTPS: "true"
+    ports:
+      - "127.0.0.1:8444:443"
+    depends_on:
+      - openldap
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - iam_core
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16.6-alpine
+    container_name: senbank-postgres
+    entrypoint: ["/usr/local/bin/pg-ssl-entrypoint.sh"]
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/var/lib/postgresql/certs/postgres.crt
+      - -c
+      - ssl_key_file=/var/lib/postgresql/certs/postgres.key
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./scripts/pg-ssl-entrypoint.sh:/usr/local/bin/pg-ssl-entrypoint.sh:ro,Z
+      - ./certs/postgres:/etc/postgresql/certs-ro:ro,z
+      - ./secrets/postgres_password:/run/secrets/postgres_password:ro,z
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - iam_core
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: senbank-keycloak
+    entrypoint: ["/usr/local/bin/kc-entrypoint.sh"]
+    command: ["start"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: "jdbc:postgresql://postgres:5432/keycloak?sslmode=verify-full&sslrootcert=/etc/keycloak/certs/ca.crt"
+      KC_DB_USERNAME: keycloak
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KC_ADMIN_USER:-kc_bootstrap_svc}"
+      KC_HTTPS_CERTIFICATE_FILE: /etc/keycloak/certs/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /etc/keycloak/certs/keycloak.key
+      KC_TRUSTSTORE_PATHS: /etc/keycloak/certs/ca.crt
+      KC_HTTP_ENABLED: "false"
+      KC_HOSTNAME: "https://localhost:8443"
+      KC_HOSTNAME_STRICT: "true"
+    volumes:
+      - ./scripts/kc-entrypoint.sh:/usr/local/bin/kc-entrypoint.sh:ro,Z
+      - ./certs/keycloak:/etc/keycloak/certs:ro,z
+      - ./secrets/postgres_password:/run/secrets/postgres_password:ro,z
+      - ./secrets/kc_admin_password:/run/secrets/kc_admin_password:ro,z
+    ports:
+      - "127.0.0.1:8443:8443"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      openldap:
+        condition: service_started
+    networks:
+      - iam_core
+      - iam_frontend
+    restart: unless-stopped
+
+  vault:
+    image: hashicorp/vault:1.18.3
+    container_name: senbank-vault
+    user: "100:1000"
+    entrypoint: ["vault"]
+    command: ["server", "-config=/vault/config/vault.hcl"]
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_swappiness: 0
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./vault/config/vault.hcl:/vault/config/vault.hcl:ro,Z
+      - ./certs/vault:/vault/certs:ro,z
+      - ./vault/data:/vault/file:z
+      - ./logs/vault:/var/log/iam:z
+    networks:
+      - iam_core
+    restart: unless-stopped
+
+  portail-agence:
+    build: ./apps/bank-app
+    container_name: senbank-portail-agence
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_NAME: "SENBANK — Portail Agence"
+      APP_PORT: "8001"
+      APP_ENV: "${APP_ENV:-production}"
+      REQUIRED_ROLES: "employe_agence,responsable_agence"
+      FORBIDDEN_ROLES: "admin_iam"
+      REQUIRE_MFA: "false"
+      KC_INTERNAL_URL: "https://keycloak:8443"
+      KC_PUBLIC_URL: "https://localhost:8443"
+      KC_REALM: "senbank"
+      CLIENT_ID: "portail-agence"
+      CLIENT_SECRET_FILE: "/run/secrets/portail_client_secret"
+      SESSION_SIGNING_KEY_FILE: "/run/secrets/session_signing_key"
+      REDIRECT_URI: "${PORTAIL_REDIRECT_URI:-https://localhost:8001/callback}"
+      REQUESTS_CA_BUNDLE: "/etc/ssl/senbank/ca.crt"
+      LOG_FILE: "/var/log/iam/apps.log"
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./logs/portail-agence:/var/log/iam:z
+      - ./certs/ca/ca.crt:/etc/ssl/senbank/ca.crt:ro,z
+      - ./secrets/portail_client_secret:/run/secrets/portail_client_secret:ro,z
+      - ./secrets/session_signing_key:/run/secrets/session_signing_key:ro,z
+    depends_on:
+      - keycloak
+    networks:
+      - iam_frontend
+    restart: unless-stopped
+
+  console-validation:
+    build: ./apps/bank-app
+    container_name: senbank-console-validation
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_NAME: "SENBANK — Console Validation Virements"
+      APP_PORT: "8002"
+      APP_ENV: "${APP_ENV:-production}"
+      REQUIRED_ROLES: "responsable_agence"
+      FORBIDDEN_ROLES: "admin_iam,employe_agence"
+      REQUIRE_MFA: "true"
+      KC_INTERNAL_URL: "https://keycloak:8443"
+      KC_PUBLIC_URL: "https://localhost:8443"
+      KC_REALM: "senbank"
+      CLIENT_ID: "console-validation"
+      CLIENT_SECRET_FILE: "/run/secrets/validation_client_secret"
+      SESSION_SIGNING_KEY_FILE: "/run/secrets/session_signing_key"
+      REDIRECT_URI: "${VALIDATION_REDIRECT_URI:-https://localhost:8002/callback}"
+      REQUESTS_CA_BUNDLE: "/etc/ssl/senbank/ca.crt"
+      LOG_FILE: "/var/log/iam/apps.log"
+    ports:
+      - "127.0.0.1:8002:8002"
+    volumes:
+      - ./logs/console-validation:/var/log/iam:z
+      - ./certs/ca/ca.crt:/etc/ssl/senbank/ca.crt:ro,z
+      - ./secrets/validation_client_secret:/run/secrets/validation_client_secret:ro,z
+      - ./secrets/session_signing_key:/run/secrets/session_signing_key:ro,z
+    depends_on:
+      - keycloak
+    networks:
+      - iam_frontend
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.1.2
+    container_name: senbank-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/local-config.yaml:ro,Z
+      - loki_data:/loki
+    networks:
+      - iam_monitoring
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.1.2
+    container_name: senbank-promtail
+    command: -config.file=/etc/promtail/config.yml
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./monitoring/promtail-config.yml:/etc/promtail/config.yml:ro,Z
+      - ./logs:/var/log/iam:ro,z
+    depends_on:
+      - loki
+    networks:
+      - iam_monitoring
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.4
+    container_name: senbank-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-grafana_ops_admin}"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro,Z
+      - ./secrets/grafana_admin_password:/run/secrets/grafana_admin_password:ro,z
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - loki
+    networks:
+      - iam_frontend
+      - iam_monitoring
+    restart: unless-stopped
+
+  iam-hub:
+    build: ./apps/iam-hub
+    container_name: senbank-iam-hub
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_PORT: "8000"
+      APP_ENV: "${APP_ENV:-production}"
+      REQUIRE_MFA: "true"
+      LDAP_HOST: "openldap"
+      LDAP_PORT: "636"
+      LDAP_USE_TLS: "true"
+      LDAP_BASE_DN: "dc=banque,dc=sn"
+      LDAP_BIND_DN: "${LDAP_BIND_DN:-cn=admin,dc=banque,dc=sn}"
+      LDAP_ADMIN_PASSWORD_FILE: "/run/secrets/ldap_admin_password"
+      KC_INTERNAL_URL: "https://keycloak:8443"
+      KC_PUBLIC_URL: "https://localhost:8443"
+      KC_REALM: "senbank"
+      KC_ADMIN_USER: "${KC_ADMIN_USER:-kc_bootstrap_svc}"
+      KC_ADMIN_PASSWORD_FILE: "/run/secrets/kc_admin_password"
+      CLIENT_ID: "iam-hub"
+      CLIENT_SECRET_FILE: "/run/secrets/hub_client_secret"
+      SESSION_SIGNING_KEY_FILE: "/run/secrets/session_signing_key"
+      REDIRECT_URI: "${HUB_REDIRECT_URI:-https://localhost:8000/callback}"
+      VAULT_URL: "https://vault:8200"
+      VAULT_TOKEN_FILE: "/run/secrets/vault_token"
+      PORTAIL_INTERNAL_URL: "http://portail-agence:8001"
+      VALIDATION_INTERNAL_URL: "http://console-validation:8002"
+      REQUESTS_CA_BUNDLE: "/etc/ssl/senbank/ca.crt"
+      LOG_READ_DIR: "/var/log/iam"
+      LOG_WRITE_DIR: "/var/log/iam-hub"
+      DATA_DIR: "/app/data"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./logs:/var/log/iam:ro,z
+      - ./logs/iam-hub:/var/log/iam-hub:z
+      - ./data:/app/data:ro,Z
+      - ./certs/ca/ca.crt:/etc/ssl/senbank/ca.crt:ro,z
+      - ./secrets/hub_client_secret:/run/secrets/hub_client_secret:ro,z
+      - ./secrets/session_signing_key:/run/secrets/session_signing_key:ro,z
+      - ./secrets/ldap_admin_password:/run/secrets/ldap_admin_password:ro,z
+      - ./secrets/kc_admin_password:/run/secrets/kc_admin_password:ro,z
+      - ./secrets/vault_token:/run/secrets/vault_token:ro,z
+    depends_on:
+      - openldap
+      - keycloak
+      - vault
+      - portail-agence
+      - console-validation
+    networks:
+      - iam_frontend
+      - iam_core
+    restart: unless-stopped
+
+networks:
+  iam_frontend:
+    driver: bridge
+  iam_core:
+    driver: bridge
+  iam_monitoring:
+    driver: bridge
+
+volumes:
+  ldap_data:
+  ldap_config:
+  pg_data:
+  loki_data:
+  grafana_data:

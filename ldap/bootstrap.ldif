@@ -1,0 +1,123 @@
+# Arborescence LDAP centralisée SENBANK (dc=banque,dc=sn)
+# Tous les mots de passe initiaux sont verrouillés par condensats {SSHA} uniques aléatoires.
+# Définir ou réinitialiser les mots de passe de démonstration hors dépôt via `ldappasswd` ou Keycloak.
+dn: ou=Agences,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Agences
+
+dn: ou=Dakar-Plateau,ou=Agences,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Dakar-Plateau
+
+dn: ou=Almadies,ou=Agences,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Almadies
+
+dn: ou=Thies,ou=Agences,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Thies
+
+dn: ou=Admins,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Admins
+
+dn: ou=Desactives,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Desactives
+
+dn: ou=Groupes,dc=banque,dc=sn
+objectClass: organizationalUnit
+ou: Groupes
+
+# Utilisateurs initiaux (condensats {SSHA} uniques — zéro mot de passe en clair)
+dn: uid=awa.ndiaye,ou=Dakar-Plateau,ou=Agences,dc=banque,dc=sn
+objectClass: inetOrgPerson
+uid: awa.ndiaye
+cn: Awa Ndiaye
+sn: Ndiaye
+givenName: Awa
+mail: awa.ndiaye@banque.sn
+title: Conseillere Client
+employeeNumber: BNK-2026-001
+userPassword: {SSHA}T8Ner9OQpOJLr6hFySOMi4TFVFgx2mI7E6N2un3dsz+7X6xx
+
+dn: uid=ibrahima.sow,ou=Dakar-Plateau,ou=Agences,dc=banque,dc=sn
+objectClass: inetOrgPerson
+uid: ibrahima.sow
+cn: Ibrahima Sow
+sn: Sow
+givenName: Ibrahima
+mail: ibrahima.sow@banque.sn
+title: Responsable Agence
+employeeNumber: BNK-2026-002
+userPassword: {SSHA}13j9NoJzPXqqgndqWX0VQ6+KtWt6FhnZK/G2LQLY8HtWBy5g
+
+dn: uid=fatou.diop,ou=Almadies,ou=Agences,dc=banque,dc=sn
+objectClass: inetOrgPerson
+uid: fatou.diop
+cn: Fatou Diop
+sn: Diop
+givenName: Fatou
+mail: fatou.diop@banque.sn
+title: Caissiere
+employeeNumber: BNK-2026-003
+userPassword: {SSHA}3Wk8FMrWcWT5KBEkVZpjUSagF8CIHoIYBaCdU24xxIp3eMzU
+
+# Compte volontairement anormal (orphelin RH + conflit SoD) pour le scénario d'audit (Point 9)
+dn: uid=moussa.ba,ou=Thies,ou=Agences,dc=banque,dc=sn
+objectClass: inetOrgPerson
+uid: moussa.ba
+cn: Moussa Ba
+sn: Ba
+givenName: Moussa
+mail: moussa.ba@banque.sn
+title: Ancien Employe
+employeeNumber: BNK-2024-099
+userPassword: {SSHA}/LdTA3louTkomt19pKR+L+PMPgWUQEuwzdk5r5ZROUEJITn9
+
+# Comptes privilégiés et audit séparés
+dn: uid=adm.oury,ou=Admins,dc=banque,dc=sn
+objectClass: inetOrgPerson
+uid: adm.oury
+cn: Admin Oury
+sn: Bah
+givenName: Amadou Oury
+mail: adm.oury@banque.sn
+title: Administrateur IAM
+employeeNumber: BNK-ADM-001
+userPassword: {SSHA}+GdOukHHocLS6nYUvMiQ/EhnvC/BKRRDVe+ys4o2lBrRKmms
+
+dn: uid=aud.ndeye,ou=Admins,dc=banque,dc=sn
+objectClass: inetOrgPerson
+uid: aud.ndeye
+cn: Auditrice Ndeye
+sn: Ndiaye
+givenName: Ndeye
+mail: aud.ndeye@banque.sn
+title: Auditrice Securite
+employeeNumber: BNK-AUD-001
+userPassword: {SSHA}9pEiJW6S2oyqxOWKdpIXOG8qvJr79bVdwldbWGu8oVucg+g4
+
+# Groupes RBAC
+dn: cn=employes_agence,ou=Groupes,dc=banque,dc=sn
+objectClass: groupOfNames
+cn: employes_agence
+member: uid=awa.ndiaye,ou=Dakar-Plateau,ou=Agences,dc=banque,dc=sn
+member: uid=fatou.diop,ou=Almadies,ou=Agences,dc=banque,dc=sn
+member: uid=moussa.ba,ou=Thies,ou=Agences,dc=banque,dc=sn
+
+dn: cn=responsables_agence,ou=Groupes,dc=banque,dc=sn
+objectClass: groupOfNames
+cn: responsables_agence
+member: uid=ibrahima.sow,ou=Dakar-Plateau,ou=Agences,dc=banque,dc=sn
+
+dn: cn=admins_iam,ou=Groupes,dc=banque,dc=sn
+objectClass: groupOfNames
+cn: admins_iam
+member: uid=adm.oury,ou=Admins,dc=banque,dc=sn
+member: uid=moussa.ba,ou=Thies,ou=Agences,dc=banque,dc=sn
+
+dn: cn=auditeurs,ou=Groupes,dc=banque,dc=sn
+objectClass: groupOfNames
+cn: auditeurs
+member: uid=aud.ndeye,ou=Admins,dc=banque,dc=sn

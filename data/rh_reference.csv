@@ -1,0 +1,6 @@
+matricule,uid,prenom,nom,email,agence,role_groupe,statut
+BNK-2026-001,awa.ndiaye,Awa,Ndiaye,awa.ndiaye@banque.sn,Dakar-Plateau,employes_agence,ACTIF
+BNK-2026-002,ibrahima.sow,Ibrahima,Sow,ibrahima.sow@banque.sn,Dakar-Plateau,responsables_agence,ACTIF
+BNK-2026-003,fatou.diop,Fatou,Diop,fatou.diop@banque.sn,Almadies,employes_agence,ACTIF
+BNK-ADM-001,adm.oury,Amadou Oury,Bah,adm.oury@banque.sn,Admins,admins_iam,ACTIF
+BNK-AUD-001,aud.ndeye,Ndeye,Ndiaye,aud.ndeye@banque.sn,Admins,auditeurs,ACTIF

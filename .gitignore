@@ -1,0 +1,23 @@
+# Secrets, certificats & données locales Vault
+.env
+.env.*
+!.env.example
+secrets/
+certs/
+vault/data/
+*.key
+*.pem
+*.p12
+*.jks
+
+# Journaux & rapports générés (audit / PII)
+logs/
+reports/
+
+# Environnements Python & artefacts IDE/outils
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.qodo/
+.DS_Store

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SENBANK — Plateforme IAM Centralisée</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg">SB</div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">SENBANK — Plateforme IAM Centralisée</h1>
+        <p class="text-xs text-slate-400">OpenLDAP (LDAPS) • Keycloak (SSO/PKCE/MFA/RBAC) • HashiCorp Vault (PAM) • Loki/Grafana</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <div id="health-bar" class="flex flex-wrap gap-2 text-xs"></div>
+      <div id="user-badge" class="hidden flex items-center gap-2 text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg"></div>
+    </div>
+  </header>
+
+  <!-- AUTH GATE -->
+  <section id="auth-gate" class="hidden max-w-lg mx-auto mt-16 p-8 bg-slate-900 border border-slate-800 rounded-2xl text-center space-y-4">
+    <h2 class="text-xl font-bold text-white">Authentification SSO requise</h2>
+    <p class="text-sm text-slate-400">
+      Le Hub IAM SENBANK est protégé par Keycloak (OIDC + PKCE S256). Connecte-toi avec un compte
+      <span class="font-mono text-blue-300">admin_iam</span> (gestion complète + MFA) ou
+      <span class="font-mono text-emerald-300">auditeur</span> (lecture seule).
+    </p>
+    <a href="/login" class="inline-block bg-blue-600 hover:bg-blue-500 text-white font-medium px-6 py-2.5 rounded-lg text-sm">
+      Se connecter avec SSO Keycloak
+    </a>
+  </section>
+
+  <div id="hub-shell" class="hidden">
+    <nav class="bg-slate-900/60 border-b border-slate-800 px-6 flex gap-2 overflow-x-auto text-sm">
+      <button onclick="showTab('overview')" id="tab-overview" class="tab-btn px-4 py-3 border-b-2 border-blue-500 text-blue-400 font-medium">Tableau de bord</button>
+      <button onclick="showTab('directory')" id="tab-directory" class="tab-btn px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white">Annuaire & Cycle de vie</button>
+      <button onclick="showTab('audit')" id="tab-audit" class="tab-btn px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white">RBAC & Audit SoD</button>
+      <button onclick="showTab('vault')" id="tab-vault" class="tab-btn px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white">Coffre-fort PAM (Vault)</button>
+      <button onclick="showTab('tests')" id="tab-tests" class="tab-btn px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white">Tests de Sécurité</button>
+      <button onclick="showTab('logs')" id="tab-logs" class="tab-btn px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white">Journaux SIEM</button>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 space-y-6">
+      <div id="toast" class="hidden fixed bottom-5 right-5 bg-blue-600 text-white px-4 py-3 rounded-lg shadow-lg text-sm z-50"></div>
+
+      <!-- OVERVIEW -->
+      <section id="view-overview" class="tab-view space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="kpi-cards"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <h2 class="font-semibold text-base mb-4">Applications SSO & Consoles Techniques (boucle locale)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <a href="http://127.0.0.1:8001" target="_blank" rel="noopener noreferrer" class="p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 block">
+                <div class="font-semibold text-blue-400">Portail Agence (SSO)</div>
+                <div class="text-xs text-slate-400">127.0.0.1:8001 • Employés & Responsables</div>
+              </a>
+              <a href="http://127.0.0.1:8002" target="_blank" rel="noopener noreferrer" class="p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 block">
+                <div class="font-semibold text-emerald-400">Console Validation (SSO + MFA)</div>
+                <div class="text-xs text-slate-400">127.0.0.1:8002 • Responsables uniquement</div>
+              </a>
+              <a href="https://localhost:8443" target="_blank" rel="noopener noreferrer" class="p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 block">
+                <div class="font-semibold text-amber-400">Keycloak Admin (HTTPS)</div>
+                <div class="text-xs text-slate-400">127.0.0.1:8443 • Realm senbank</div>
+              </a>
+              <a href="https://localhost:8200" target="_blank" rel="noopener noreferrer" class="p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 block">
+                <div class="font-semibold text-purple-400">HashiCorp Vault (HTTPS PAM)</div>
+                <div class="text-xs text-slate-400">127.0.0.1:8200 • Coffre-fort secrets</div>
+              </a>
+              <a href="https://localhost:8444" target="_blank" rel="noopener noreferrer" class="p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 block">
+                <div class="font-semibold text-cyan-400">phpLDAPadmin (HTTPS / LDAPS)</div>
+                <div class="text-xs text-slate-400">127.0.0.1:8444 • dc=banque,dc=sn</div>
+              </a>
+              <a href="http://127.0.0.1:3000" target="_blank" rel="noopener noreferrer" class="p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 block">
+                <div class="font-semibold text-rose-400">Grafana + Loki (SIEM)</div>
+                <div class="text-xs text-slate-400">127.0.0.1:3000 • Journaux centralisés</div>
+              </a>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <h2 class="font-semibold text-base mb-4">Répartition des Identités par Agence (OpenLDAP)</h2>
+            <div id="agence-list" class="space-y-3 text-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DIRECTORY & LIFECYCLE -->
+      <section id="view-directory" class="tab-view hidden space-y-6">
+        <div id="provision-card" class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <h2 class="font-semibold text-base mb-3">Provisionner un nouveau collaborateur (Joiner — admin_iam)</h2>
+          <form onsubmit="provisionUser(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+            <input id="p-uid" placeholder="UID (ex: oumar.diop)" required class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+            <input id="p-prenom" placeholder="Prénom" required class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+            <input id="p-nom" placeholder="Nom" required class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+            <input id="p-email" type="email" placeholder="email@banque.sn" required class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+            <select id="p-agence" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
+              <option value="Dakar-Plateau">Agence Dakar-Plateau</option>
+              <option value="Almadies">Agence Almadies</option>
+              <option value="Thies">Agence Thiès</option>
+              <option value="Admins">Direction IT (Admins)</option>
+            </select>
+            <select id="p-group" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
+              <option value="employes_agence">Employé d'agence</option>
+              <option value="responsables_agence">Responsable d'agence (MFA)</option>
+              <option value="admins_iam">Administrateur IAM (MFA)</option>
+              <option value="auditeurs">Auditeur Sécurité (MFA)</option>
+            </select>
+            <input id="p-pass" type="password" autocomplete="new-password" placeholder="Mot de passe temp (vide = auto)" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+            <button type="submit" class="bg-blue-600 hover:bg-blue-500 rounded-lg px-4 py-2 font-medium">Créer & Sync Keycloak</button>
+          </form>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 overflow-x-auto">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-base">Identités centralisées (OpenLDAP + Keycloak)</h2>
+            <button onclick="loadUsers()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Actualiser</button>
+          </div>
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 pr-4">UID</th>
+                <th class="py-2 pr-4">Nom</th>
+                <th class="py-2 pr-4">Agence / OU</th>
+                <th class="py-2 pr-4">Groupes RBAC</th>
+                <th class="py-2 pr-4">Statut</th>
+                <th class="py-2 pr-4">MFA</th>
+                <th class="py-2">Actions (Mover / Leaver)</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- AUDIT & RBAC -->
+      <section id="view-audit" class="tab-view hidden space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h2 class="font-semibold text-base">Audit Automatisé des Habilitations (Orphelins, SoD, Locaux & MFA)</h2>
+              <p class="text-xs text-slate-400">Comparaison en temps réel OpenLDAP + Keycloak contre le référentiel RH (data/rh_reference.csv)</p>
+            </div>
+            <button onclick="loadAudit()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-medium">Lancer l'Audit</button>
+          </div>
+          <div id="audit-results" class="space-y-2 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- VAULT PAM -->
+      <section id="view-vault" class="tab-view hidden space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h2 class="font-semibold text-base">Coffre-fort PAM — HashiCorp Vault (moteur pam/)</h2>
+              <p class="text-xs text-slate-400">Chaque consultation ou rotation est réservée à admin_iam (+ MFA) et journalisée.</p>
+            </div>
+            <button onclick="loadVault()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Actualiser</button>
+          </div>
+          <div id="vault-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- SECURITY TESTS -->
+      <section id="view-tests" class="tab-view hidden space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h2 class="font-semibold text-base">Tests Reproductibles de Sécurité & Accès Non Autorisés (Point 10)</h2>
+              <p class="text-xs text-slate-400">Vérifie en direct l'authentification, le rejet ROPC, la révocation, la protection brute-force et Vault.</p>
+            </div>
+            <button id="btn-run-tests" onclick="runTests()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-medium">Exécuter les Tests</button>
+          </div>
+          <div id="tests-results" class="space-y-2 text-sm text-slate-300">Clique sur « Exécuter les Tests » pour lancer la suite de vérification.</div>
+        </div>
+      </section>
+
+      <!-- LOGS -->
+      <section id="view-logs" class="tab-view hidden space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-base">Journaux d'Authentification et d'Accès Centralisés</h2>
+            <button onclick="loadLogs()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Actualiser</button>
+          </div>
+          <div id="logs-list" class="space-y-2 font-mono text-xs max-h-[550px] overflow-y-auto"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentUser = null;
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 4500);
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const headers = Object.assign({ 'X-Requested-With': 'XMLHttpRequest' }, opts.headers || {});
+      const r = await fetch(url, Object.assign({}, opts, { headers }));
+      if (r.status === 401) {
+        document.getElementById('hub-shell').classList.add('hidden');
+        document.getElementById('auth-gate').classList.remove('hidden');
+        throw new Error('Session expirée');
+      }
+      return r;
+    }
+
+    function showTab(name) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('border-blue-500', 'text-blue-400');
+        b.classList.add('border-transparent', 'text-slate-400');
+      });
+      const active = document.getElementById('tab-' + name);
+      active.classList.add('border-blue-500', 'text-blue-400');
+      active.classList.remove('border-transparent', 'text-slate-400');
+      if (name === 'overview') loadOverview();
+      if (name === 'directory') loadUsers();
+      if (name === 'audit') loadAudit();
+      if (name === 'vault') loadVault();
+      if (name === 'logs') loadLogs();
+    }
+
+    async function initAuth() {
+      try {
+        const r = await fetch('/api/me');
+        if (!r.ok) {
+          document.getElementById('auth-gate').classList.remove('hidden');
+          return;
+        }
+        currentUser = await r.json();
+        const badge = document.getElementById('user-badge');
+        const roleLabel = currentUser.is_admin ? 'admin_iam' : 'auditeur (lecture seule)';
+        badge.innerHTML = `<span class="font-mono text-blue-300">${esc(currentUser.username)}</span>`
+          + `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-200">${esc(roleLabel)}</span>`
+          + `<a href="/logout" class="text-rose-400 hover:text-rose-300 underline ml-1">Déconnexion</a>`;
+        badge.classList.remove('hidden');
+        document.getElementById('hub-shell').classList.remove('hidden');
+        if (!currentUser.is_admin) {
+          document.getElementById('provision-card').classList.add('hidden');
+          document.getElementById('btn-run-tests').classList.add('hidden');
+        }
+        loadOverview();
+      } catch {
+        document.getElementById('auth-gate').classList.remove('hidden');
+      }
+    }
+
+    async function loadOverview() {
+      const r = await apiFetch('/api/overview');
+      const d = await r.json();
+      const hb = document.getElementById('health-bar');
+      hb.innerHTML = Object.entries(d.health).map(([k, v]) =>
+        `<span class="px-2.5 py-1 rounded-full ${v==='UP'?'bg-emerald-950 text-emerald-300 border border-emerald-800':'bg-rose-950 text-rose-300 border border-rose-800'}">${esc(k)}: ${esc(v)}</span>`
+      ).join('');
+
+      const k = d.kpis;
+      document.getElementById('kpi-cards').innerHTML = [
+        ['Identités LDAP', k.total_identities, 'text-blue-400'],
+        ['Comptes Actifs', k.active_identities, 'text-emerald-400'],
+        ['MFA Enrôlés', k.mfa_enrolled, 'text-cyan-400'],
+        ['Anomalies Audit', k.audit_anomalies, k.audit_anomalies > 0 ? 'text-rose-400' : 'text-emerald-400'],
+        ['Secrets Vault PAM', k.vault_secrets, 'text-purple-400'],
+      ].map(([label, val, col]) =>
+        `<div class="bg-slate-900 border border-slate-800 rounded-xl p-4"><div class="text-xs text-slate-400">${esc(label)}</div><div class="text-2xl font-bold mt-1 ${col}">${esc(val)}</div></div>`
+      ).join('');
+
+      document.getElementById('agence-list').innerHTML = Object.entries(d.agences).map(([ag, cnt]) =>
+        `<div class="flex justify-between items-center p-2.5 rounded-lg bg-slate-800/60"><span>${esc(ag)}</span><span class="px-2.5 py-0.5 rounded-full bg-blue-950 text-blue-300 font-semibold">${esc(cnt)} compte(s)</span></div>`
+      ).join('');
+    }
+
+    async function loadUsers() {
+      const r = await apiFetch('/api/users');
+      const d = await r.json();
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = d.users.map(u => `
+        <tr>
+          <td class="py-3 pr-4 font-mono text-blue-300">${esc(u.uid)}</td>
+          <td class="py-3 pr-4">${esc(u.cn)}</td>
+          <td class="py-3 pr-4">${esc(u.agence)}</td>
+          <td class="py-3 pr-4">${u.groups.map(g => `<span class="inline-block mr-1 px-2 py-0.5 text-xs rounded bg-slate-800 border border-slate-700">${esc(g)}</span>`).join('') || '<span class="text-slate-500">Aucun</span>'}</td>
+          <td class="py-3 pr-4">${u.kc_enabled ? '<span class="text-emerald-400 font-medium">Actif</span>' : '<span class="text-rose-400 font-medium">Désactivé</span>'}</td>
+          <td class="py-3 pr-4">${u.mfa_enrolled ? '<span class="text-emerald-400">Oui</span>' : '<span class="text-amber-400">Non</span>'}</td>
+          <td class="py-3 space-x-2">
+            ${currentUser && currentUser.is_admin ? `
+              <button data-action="move" data-uid="${esc(u.uid)}" class="text-xs bg-amber-700/80 hover:bg-amber-600 px-2.5 py-1 rounded">Muter</button>
+              <button data-action="deprovision" data-uid="${esc(u.uid)}" class="text-xs bg-rose-700/80 hover:bg-rose-600 px-2.5 py-1 rounded">Révoquer</button>
+            ` : '<span class="text-xs text-slate-500">Lecture seule</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'move') moveUser(btn.dataset.uid);
+      if (action === 'deprovision') deprovisionUser(btn.dataset.uid, btn.dataset.reload === 'audit');
+      if (action === 'read-secret') readSecret(btn.dataset.secret);
+      if (action === 'rotate-secret') rotateSecret(btn.dataset.secret);
+    });
+
+    async function provisionUser(e) {
+      e.preventDefault();
+      const body = {
+        uid: document.getElementById('p-uid').value.trim(),
+        prenom: document.getElementById('p-prenom').value.trim(),
+        nom: document.getElementById('p-nom').value.trim(),
+        email: document.getElementById('p-email').value.trim(),
+        agence: document.getElementById('p-agence').value,
+        role_groupe: document.getElementById('p-group').value,
+        password: document.getElementById('p-pass').value || null,
+      };
+      const r = await apiFetch('/api/users/provision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json();
+      toast(r.ok ? d.message : ('Erreur: ' + (d.detail || r.status)));
+      if (r.ok) { e.target.reset(); loadUsers(); }
+    }
+
+    async function moveUser(uid) {
+      const grp = prompt(`Nouveau groupe RBAC pour ${uid} (employes_agence, responsables_agence, admins_iam, auditeurs) :`, 'responsables_agence');
+      if (!grp) return;
+      const r = await apiFetch('/api/users/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid, new_group: grp.trim() }),
+      });
+      const d = await r.json();
+      toast(r.ok ? d.message : ('Erreur: ' + (d.detail || r.status)));
+      loadUsers();
+    }
+
+    async function deprovisionUser(uid, reloadAudit = false) {
+      if (!confirm(`Révoquer définitivement ${uid} (Keycloak + sessions + OpenLDAP) ?`)) return;
+      const r = await apiFetch(`/api/users/${encodeURIComponent(uid)}/deprovision`, { method: 'POST' });
+      const d = await r.json();
+      toast(r.ok ? d.message : ('Erreur: ' + (d.detail || r.status)));
+      if (reloadAudit) loadAudit();
+      else loadUsers();
+    }
+
+    async function loadAudit() {
+      const r = await apiFetch('/api/audit');
+      const d = await r.json();
+      const el = document.getElementById('audit-results');
+      if (!d.findings.length) {
+        el.innerHTML = '<div class="p-4 rounded-lg bg-emerald-950/60 border border-emerald-800 text-emerald-300">Aucune anomalie détectée. Plateforme conforme !</div>';
+        return;
+      }
+      el.innerHTML = d.findings.map(f => `
+        <div class="p-3.5 rounded-lg bg-slate-800/70 border ${f.severite==='CRITIQUE'?'border-rose-700':'border-amber-700'} flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <span class="px-2 py-0.5 rounded text-xs font-bold mr-2 ${f.severite==='CRITIQUE'?'bg-rose-900 text-rose-200':'bg-amber-900 text-amber-200'}">${esc(f.severite)}</span>
+            <span class="font-mono font-semibold text-white">${esc(f.uid)}</span> — <span class="text-slate-300">${esc(f.type)}</span>
+            <div class="text-xs text-slate-400 mt-1">${esc(f.detail)}</div>
+          </div>
+          ${currentUser && currentUser.is_admin && f.type !== 'MFA_NON_ENROLE' ? `<button data-action="deprovision" data-uid="${esc(f.uid)}" data-reload="audit" class="text-xs bg-rose-700 hover:bg-rose-600 px-3 py-1.5 rounded">Remédier (Révoquer)</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function loadVault() {
+      const r = await apiFetch('/api/vault/secrets');
+      const d = await r.json();
+      document.getElementById('vault-list').innerHTML = d.secrets.map(s => `
+        <div class="p-4 rounded-lg bg-slate-800/70 border border-slate-700 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="font-mono font-semibold text-purple-300">pam/${esc(s.name)}</div>
+            <div class="text-xs text-slate-400">Version courante : v${esc(s.current_version)} • Modifié : ${esc(s.updated_time)}</div>
+            <pre id="sec-${esc(s.name)}" class="hidden mt-2 p-2 rounded bg-slate-950 text-xs text-emerald-300"></pre>
+          </div>
+          <div class="space-x-2">
+            ${currentUser && currentUser.is_admin ? `
+              <button data-action="read-secret" data-secret="${esc(s.name)}" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded">Révéler</button>
+              <button data-action="rotate-secret" data-secret="${esc(s.name)}" class="text-xs bg-purple-700 hover:bg-purple-600 px-3 py-1.5 rounded">Rotation</button>
+            ` : '<span class="text-xs text-slate-500">Métadonnées uniquement (auditeur)</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function readSecret(name) {
+      const r = await apiFetch(`/api/vault/secrets/${encodeURIComponent(name)}`);
+      const d = await r.json();
+      if (!r.ok) { toast('Erreur: ' + (d.detail || r.status)); return; }
+      const pre = document.getElementById('sec-' + name);
+      pre.textContent = JSON.stringify(d.data, null, 2);
+      pre.classList.remove('hidden');
+      toast(`Secret pam/${name} consulté (événement journalisé).`);
+    }
+
+    async function rotateSecret(name) {
+      const r = await apiFetch(`/api/vault/secrets/${encodeURIComponent(name)}/rotate`, { method: 'POST' });
+      const d = await r.json();
+      toast(r.ok ? d.message : ('Erreur: ' + (d.detail || r.status)));
+      if (r.ok) loadVault();
+    }
+
+    async function runTests() {
+      document.getElementById('tests-results').innerHTML = '<div class="text-slate-400">Exécution des tests en cours...</div>';
+      const r = await apiFetch('/api/tests/run', { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) { toast('Erreur: ' + (d.detail || r.status)); return; }
+      document.getElementById('tests-results').innerHTML = d.results.map(t => `
+        <div class="p-3 rounded-lg bg-slate-800/70 border ${t.status==='PASS'?'border-emerald-800':'border-rose-800'} flex justify-between items-center">
+          <div><span class="font-mono font-bold mr-2">${esc(t.id)}</span> ${esc(t.title)} <span class="text-xs text-slate-400">(attendu: ${esc(t.expected)}, obtenu: ${esc(t.actual)})</span></div>
+          <span class="px-2.5 py-0.5 rounded text-xs font-bold ${t.status==='PASS'?'bg-emerald-900 text-emerald-200':'bg-rose-900 text-rose-200'}">${esc(t.status)}</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadLogs() {
+      const r = await apiFetch('/api/logs');
+      const d = await r.json();
+      document.getElementById('logs-list').innerHTML = d.events.map(e => `
+        <div class="p-2.5 rounded bg-slate-950 border border-slate-800">
+          <span class="text-slate-500">${esc(e.timestamp || '')}</span>
+          <span class="text-blue-400 font-semibold mx-1">[${esc(e.service || 'iam')}]</span>
+          <span class="text-amber-300 font-semibold">${esc(e.action || e.event || '')}</span>
+          <span class="text-slate-300 mx-1">${esc(e.target || e.username || '')}</span>
+          <span class="text-emerald-400">(${esc(e.status || '')})</span>
+          <span class="text-slate-400">— ${esc(e.details || e.detail || '')}</span>
+        </div>
+      `).join('');
+    }
+
+    initAuth();
+  </script>
+</body>
+</html>
